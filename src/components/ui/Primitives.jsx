@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { X, ChevronLeft, ChevronRight, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -146,11 +147,11 @@ export function Modal({ open, onClose, title, children, maxWidth = 'max-w-2xl', 
     };
   }, [open, onClose]);
 
-  return (
+  const modalNode = (
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label={title || 'Dialog'}
@@ -193,9 +194,11 @@ export function Modal({ open, onClose, title, children, maxWidth = 'max-w-2xl', 
       )}
     </AnimatePresence>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
 }
 
-export function Drawer({ open, onClose, title, children, side = 'right' }) {
+export function Drawer({ open, onClose, title, children, side = 'right', id }) {
   const reduce = useReducedMotion();
 
   useEffect(() => {
@@ -214,45 +217,53 @@ export function Drawer({ open, onClose, title, children, side = 'right' }) {
 
   const offset = side === 'left' ? '-100%' : '100%';
 
-  return (
+  const drawerNode = (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal="true" aria-label={title}>
+        <div
+          id={id}
+          className="fixed inset-0 z-[70] flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label={typeof title === 'string' ? title : 'Navigation menu'}
+        >
           <motion.div
             initial={reduce ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={reduce ? undefined : { opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={onClose}
-            className="absolute inset-0 bg-forest-950/55 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-forest-950/60 backdrop-blur-[2px]"
           />
           <motion.aside
             initial={reduce ? false : { x: offset }}
             animate={{ x: 0 }}
             exit={reduce ? undefined : { x: offset }}
-            transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+            transition={{ duration: 0.26, ease: [0.32, 0.72, 0, 1] }}
             className={cn(
-              'relative z-10 flex h-full w-80 max-w-[86vw] flex-col bg-white shadow-2xl',
+              'relative z-10 flex h-full max-h-[100dvh] w-80 max-w-[86vw] flex-col bg-white shadow-2xl',
               side === 'right' ? 'ml-auto' : 'mr-auto'
             )}
           >
-            <div className="flex items-center justify-between border-b border-ivory-200 px-5 py-4">
-              <span className="font-serif text-lg font-semibold text-forest-900">{title}</span>
+            <div className="flex shrink-0 items-center justify-between border-b border-ivory-200 px-5 py-4">
+              <div className="font-serif text-lg font-semibold text-forest-900">{title}</div>
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Close drawer"
-                className="rounded-lg p-1.5 text-ink-600 hover:bg-ivory-100"
+                aria-label="Close navigation menu"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-ivory-200 text-ink-700 hover:bg-ivory-100"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-5">{children}</div>
+            <div className="flex-1 overflow-y-auto overscroll-contain p-5 pb-8">{children}</div>
           </motion.aside>
         </div>
       )}
     </AnimatePresence>
   );
+
+  return typeof document !== 'undefined' ? createPortal(drawerNode, document.body) : drawerNode;
 }
 
 export function ConfirmDialog({
