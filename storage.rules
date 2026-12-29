@@ -1,0 +1,42 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdmin() {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/admin_users/$(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/admin_users/$(request.auth.uid)).data.role in ['super_admin', 'campus_admin'];
+    }
+
+    // Public school photos, campus images, leadership portraits, logo & hero media
+    match /school-media/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && (
+          request.resource == null
+          || (
+            request.resource.size < 5 * 1024 * 1024
+            && request.resource.contentType.matches('image/.*')
+          )
+        );
+    }
+
+    // Public downloadable PDF circulars, fee charts, notices & policies
+    match /school-documents/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && (
+          request.resource == null
+          || (
+            request.resource.size < 15 * 1024 * 1024
+            && request.resource.contentType == 'application/pdf'
+          )
+        );
+    }
+
+    // Deny everything else by default
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

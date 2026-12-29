@@ -1,0 +1,835 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Multi-campus website & Admin CMS for V.L.M. Hr. Sec. English School
+// (Raipur, Chhattisgarh).
+//
+// Note: First super_admin document in `admin_users/{uid}` must be created
+// manually in the Firebase Console (or via Firebase Admin SDK).
+//
+// 1. Collection: admin_users
+//    Document ID: {userId} (Firebase Auth UID)
+//    Fields:
+//      - user_id: string (required, immutable, must equal document ID {userId}, 1-128 chars)
+//      - email: string (required, valid email, max 254 chars)
+//      - full_name: string (required, 1-120 chars)
+//      - role: string enum (required: 'super_admin' | 'campus_admin')
+//      - campus_id: string | null (optional, 1-128 chars if non-null)
+//      - created_at: timestamp | ISO date string (required, immutable)
+//      - updated_at: timestamp | ISO date string (required)
+//
+// 2. Collection: campuses
+//    Document ID: {campusId}
+//    Fields:
+//      - id: string (optional, immutable if set, 1-128 chars)
+//      - slug: string (required, 1-80 chars)
+//      - name: string (required, 1-160 chars)
+//      - short_name: string (required, 1-80 chars)
+//      - label: string | null (optional, 0-80 chars)
+//      - is_main: bool (optional)
+//      - udise_code: string | null (optional, 0-64 chars)
+//      - class_range: string | null (optional, 0-160 chars)
+//      - address: string (required, 1-400 chars)
+//      - phone: string (required, 1-40 chars)
+//      - whatsapp: string (required, 1-30 chars)
+//      - email: string | null (optional, valid email or empty, max 254 chars)
+//      - map_url: string | null (optional, http(s) URL or empty, max 1000 chars)
+//      - map_embed_query: string | null (optional, 0-300 chars)
+//      - timings: string | null (optional, 0-200 chars)
+//      - image_url: string | null (optional, http(s) URL, safe relative path, or empty, max 1000 chars)
+//      - transport_note: string | null (optional, 0-500 chars)
+//      - display_order: int (required, 0-10000)
+//      - is_active: bool (required; controls public read visibility)
+//      - created_at: timestamp | ISO date string (optional, immutable if set)
+//      - updated_at: timestamp | ISO date string (optional)
+//
+// 3. Collection: notices
+//    Document ID: {noticeId}
+//    Fields:
+//      - id: string (optional, immutable if set, 1-128 chars)
+//      - title: string (required, 1-240 chars)
+//      - content: string (required, 1-5000 chars)
+//      - campus_id: string | null (optional, 1-128 chars)
+//      - campus_name: string | null (optional, 0-120 chars)
+//      - category: string (required, 1-80 chars)
+//      - attachment_url: string | null (optional, URL/safe path/empty, max 1000 chars)
+//      - is_pinned: bool (required)
+//      - show_in_ticker: bool (required)
+//      - publish_date: timestamp | date/datetime string (required)
+//      - expiry_date: timestamp | date/datetime string | '' | null (optional)
+//      - is_published: bool (required; controls public read visibility)
+//      - created_at: timestamp | ISO date string (optional, immutable if set)
+//      - updated_at: timestamp | ISO date string (optional)
+//
+// 4. Collection: gallery_items
+//    Document ID: {itemId}
+//    Fields:
+//      - id: string (optional, immutable if set, 1-128 chars)
+//      - title: string (required, 1-200 chars)
+//      - caption: string | null (optional, 0-2000 chars)
+//      - media_type: string enum (required: 'image' | 'video')
+//      - category: string enum (required: 'events' | 'campus' | 'newspaper' | 'videos')
+//      - campus_id: string | null (optional, 1-128 chars)
+//      - campus_name: string | null (optional, 0-120 chars)
+//      - media_url: string (required, URL/safe path/empty, max 1000 chars)
+//      - thumbnail_url: string | null (optional, URL/safe path/empty, max 1000 chars)
+//      - event_date: timestamp | date/datetime string | '' | null (optional)
+//      - is_featured: bool (required)
+//      - is_published: bool (required; controls public read visibility)
+//      - created_at: timestamp | ISO date string (optional, immutable if set)
+//      - updated_at: timestamp | ISO date string (optional)
+//
+// 5. Collection: faculty
+//    Document ID: {facultyId}
+//    Fields:
+//      - id: string (optional, immutable if set, 1-128 chars)
+//      - name: string (required, 1-150 chars)
+//      - designation: string (required, 1-150 chars)
+//      - department: string | null (optional, 0-120 chars)
+//      - qualification: string | null (optional, 0-200 chars)
+//      - campus_id: string | null (optional, 1-128 chars)
+//      - campus_name: string | null (optional, 0-120 chars)
+//      - photo_url: string | null (optional, URL/safe path/empty, max 1000 chars)
+//      - display_order: int (required, 0-10000)
+//      - is_published: bool (required; controls public read visibility)
+//      - created_at: timestamp | ISO date string (optional, immutable if set)
+//      - updated_at: timestamp | ISO date string (optional)
+//
+// 6. Collection: documents
+//    Document ID: {docId}
+//    Fields:
+//      - id: string (optional, immutable if set, 1-128 chars)
+//      - title: string (required, 1-240 chars)
+//      - category: string enum (required: 'admission' | 'fees' | 'examination' | 'rules' | 'calendar' | 'grievance' | 'mandatory')
+//      - description: string | null (optional, 0-2000 chars)
+//      - file_url: string | null (optional, URL/safe path/empty, max 1000 chars)
+//      - academic_year: string | null (optional, 0-30 chars)
+//      - campus_id: string | null (optional, 1-128 chars)
+//      - campus_name: string | null (optional, 0-120 chars)
+//      - is_published: bool (required; controls public read visibility)
+//      - created_at: timestamp | ISO date string (optional, immutable if set)
+//      - updated_at: timestamp | ISO date string (optional)
+//
+// 7. Collection: leadership_messages
+//    Document ID: {messageId}
+//    Fields:
+//      - id: string (optional, immutable if set, 1-128 chars)
+//      - role_type: string enum (required: 'principal' | 'management')
+//      - name: string (required, 1-150 chars)
+//      - designation: string (required, 1-200 chars)
+//      - qualification: string | null (optional, 0-200 chars)
+//      - photo_url: string | null (optional, URL/safe path/empty, max 1000 chars)
+//      - short_quote: string (required, 1-1000 chars)
+//      - full_message: string (required, 1-8000 chars)
+//      - display_order: int (required, 0-10000)
+//      - is_published: bool (required; controls public read visibility)
+//      - created_at: timestamp | ISO date string (optional, immutable if set)
+//      - updated_at: timestamp | ISO date string (optional)
+//
+// 8. Collection: site_settings
+//    Document ID: 'main' (singleton)
+//    Fields:
+//      - id: string ('main') | int (1) (optional, immutable if set)
+//      - school_name: string (required, 1-200 chars)
+//      - school_short_name: string | null (optional, 0-60 chars)
+//      - school_subtitle: string | null (optional, 0-120 chars)
+//      - vlm_full_form: string | null (optional, 0-120 chars)
+//      - vlm_meaning: string | null (optional, 0-1000 chars)
+//      - tagline: string (required, 1-200 chars)
+//      - logo_url: string | null (optional, URL/safe path/empty, max 1000 chars)
+//      - office_phone: string (required, 1-40 chars)
+//      - mobile_primary: string (required, 1-40 chars)
+//      - mobile_secondary: string | null (optional, 0-40 chars)
+//      - email: string (required, valid email, max 254 chars)
+//      - domain: string | null (optional, 0-150 chars)
+//      - board_affiliation: string | null (optional, 0-200 chars)
+//      - established_year: string | null (optional, 0-80 chars)
+//      - session_label: string | null (optional, 0-120 chars)
+//      - credit_url: string | null (optional, http(s) URL or empty, max 1000 chars)
+//      - hero_slides: list<map> (required, max 5 items; each item validated)
+//      - social_links: map (optional; keys: facebook, instagram, youtube; http(s) URL or empty)
+//      - grievance_committee: list<map> (optional, max 10 items; each item validated)
+//      - created_at: timestamp | ISO date string (optional, immutable if set)
+//      - updated_at: timestamp | ISO date string (optional)
+//
+// 9. Collection: inquiries (CONFIDENTIAL — Admission Leads CRM)
+//    Document ID: {inquiryId}
+//    Public create ONLY (no get/list/update/delete). Admin full CRUD.
+//    Fields (public create):
+//      - reference_code: string (required, immutable, 4-32 chars, [A-Za-z0-9_-])
+//      - campus_id: string | null (optional, 1-128 chars)
+//      - campus_name: string | null (optional, 0-120 chars)
+//      - parent_name: string (required, 1-120 chars)
+//      - student_name: string (required, 1-120 chars)
+//      - target_class: string (required, 1-60 chars)
+//      - phone: string (required, 10-15 chars, digits/+/space/hyphen)
+//      - email: string | null (optional, valid email or empty, max 254 chars)
+//      - message: string | null (optional, 0-2000 chars)
+//      - source: string | null (optional, 1-60 chars)
+//      - status: string (required; MUST be 'new' on public create)
+//      - created_at: timestamp | ISO date string (optional, immutable if set)
+//      - updated_at: timestamp | ISO date string (optional)
+//    Additional admin-only fields (create/update):
+//      - admin_notes: string | null (optional, 0-4000 chars)
+//      - status enum: 'new' | 'contacted' | 'campus_visited' | 'enrolled' | 'closed'
+//
+// 10. Collection: grievances (CONFIDENTIAL — Grievance-Harassment Redressal Cell)
+//     Document ID: {grievanceId}
+//     Public create ONLY (no get/list/update/delete). Admin read/update/delete.
+//     Fields (public create):
+//       - reference_code: string (required, immutable, 4-32 chars, [A-Za-z0-9_-])
+//       - campus_id: string | null (optional, 1-128 chars)
+//       - campus_name: string | null (optional, 0-120 chars)
+//       - reporter_name: string (required, 1-120 chars)
+//       - phone_or_email: string (required, 3-150 chars)
+//       - category: string (required, 1-80 chars)
+//       - details: string (required, 10-4000 chars)
+//       - status: string (required; MUST be 'submitted' on public create)
+//       - created_at: timestamp | ISO date string (optional, immutable if set)
+//       - updated_at: timestamp | ISO date string (optional)
+//     Additional admin-only fields (update):
+//       - admin_notes: string | null (optional, 0-4000 chars)
+//       - status enum: 'submitted' | 'under_review' | 'resolved'
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function adminDocPath(uid) {
+      return /databases/$(database)/documents/admin_users/$(uid);
+    }
+
+    // Verified admin check using the server-controlled admin_users collection
+    // (client cannot create or mutate admin_users unless already super_admin).
+    function isAdmin() {
+      return isAuthenticated()
+        && exists(adminDocPath(request.auth.uid))
+        && get(adminDocPath(request.auth.uid)).data.role in ['super_admin', 'campus_admin'];
+    }
+
+    function isSuperAdmin() {
+      return isAuthenticated()
+        && exists(adminDocPath(request.auth.uid))
+        && get(adminDocPath(request.auth.uid)).data.role == 'super_admin';
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidMap(mapData, allowedKeys) {
+      return mapData is map && mapData.keys().hasOnly(allowedKeys);
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() <= 254
+        && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUrl(url) {
+      return url is string
+        && url.size() <= 1000
+        && (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    // Permits http(s) URLs, empty string, or safe root-relative paths (e.g. /images/...).
+    // Blocks protocol-relative (//evil.com), path traversal (..), and javascript:/data: URIs.
+    function isValidUrlOrRelativePath(url) {
+      return url is string
+        && url.size() <= 1000
+        && (
+          url == ''
+          || url.matches("^https://.*")
+          || url.matches("^http://.*")
+          || (url.matches("^/[^/][a-zA-Z0-9._\\-/]*$") && !url.matches(".*\\.\\..*"))
+        );
+    }
+
+    // Accepts YYYY-MM-DD or ISO 8601 datetime strings (format check only; prefer Firestore timestamp).
+    function isValidDateOrDateTimeString(val) {
+      return val is string
+        && val.size() <= 40
+        && (
+          val.matches("^\\d{4}-\\d{2}-\\d{2}$")
+          || val.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?$")
+        );
+    }
+
+    function isValidTimestampOrDateString(val) {
+      return val is timestamp || isValidDateOrDateTimeString(val);
+    }
+
+    function isRecent(time) {
+      return time is timestamp
+        && time > request.time - duration.value(5, 'm')
+        && time <= request.time;
+    }
+
+    function isValidOptionalNullableString(data, field, minLen, maxLen) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is string
+            && data[field].size() >= minLen
+            && data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalNullableBool(data, field) {
+      return !(field in data) || data[field] == null || data[field] is bool;
+    }
+
+    function isValidOptionalNullableEmail(data, field) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is string
+            && data[field].size() <= 254
+            && (data[field] == '' || isValidEmail(data[field])));
+    }
+
+    function isValidOptionalNullableUrl(data, field) {
+      return !(field in data)
+        || data[field] == null
+        || isValidUrlOrRelativePath(data[field]);
+    }
+
+    function isValidOptionalNullableExternalUrl(data, field) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is string
+            && data[field].size() <= 1000
+            && (data[field] == '' || isValidUrl(data[field])));
+    }
+
+    function isValidOptionalNullableDate(data, field) {
+      return !(field in data)
+        || data[field] == null
+        || data[field] == ''
+        || isValidTimestampOrDateString(data[field]);
+    }
+
+    function isValidOptionalTimestampOrDate(data, field) {
+      return !(field in data) || isValidTimestampOrDateString(data[field]);
+    }
+
+    function isValidRequiredCreateTimestampOrDate(val) {
+      return (val is timestamp && (val == request.time || isRecent(val)))
+        || isValidDateOrDateTimeString(val);
+    }
+
+    function isValidCreateTimestampOrDate(data, field) {
+      return !(field in data) || isValidRequiredCreateTimestampOrDate(data[field]);
+    }
+
+    function isValidDisplayOrder(val) {
+      return val is int && val >= 0 && val <= 10000;
+    }
+
+    function isValidReferenceCode(code) {
+      return code is string
+        && code.size() >= 4
+        && code.size() <= 32
+        && code.matches("^[A-Za-z0-9\\-_]{4,32}$");
+    }
+
+    // ===============================================================
+    // Domain Validators (called in BOTH create and update rules)
+    // ===============================================================
+
+    // 1. admin_users
+    function isValidAdminUser(data, userId) {
+      return hasOnlyAllowedFields([
+          'user_id', 'email', 'full_name', 'role', 'campus_id', 'created_at', 'updated_at'
+        ])
+        && hasRequiredFields([
+          'user_id', 'email', 'full_name', 'role', 'created_at', 'updated_at'
+        ])
+        && data.user_id is string
+        && data.user_id == userId
+        && data.user_id.size() >= 1
+        && data.user_id.size() <= 128
+        && isValidEmail(data.email)
+        && data.full_name is string
+        && data.full_name.size() >= 1
+        && data.full_name.size() <= 120
+        && data.role in ['super_admin', 'campus_admin']
+        && isValidOptionalNullableString(data, 'campus_id', 1, 128)
+        && isValidTimestampOrDateString(data.created_at)
+        && isValidTimestampOrDateString(data.updated_at);
+    }
+
+    // 2. campuses
+    function isValidCampus(data) {
+      return hasOnlyAllowedFields([
+          'id', 'slug', 'name', 'short_name', 'label', 'is_main', 'udise_code',
+          'class_range', 'address', 'phone', 'whatsapp', 'email', 'map_url',
+          'map_embed_query', 'timings', 'image_url', 'transport_note',
+          'display_order', 'is_active', 'created_at', 'updated_at'
+        ])
+        && hasRequiredFields([
+          'slug', 'name', 'short_name', 'address', 'phone', 'whatsapp',
+          'display_order', 'is_active'
+        ])
+        && isValidOptionalNullableString(data, 'id', 1, 128)
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 80
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.short_name is string && data.short_name.size() >= 1 && data.short_name.size() <= 80
+        && isValidOptionalNullableString(data, 'label', 0, 80)
+        && isValidOptionalNullableBool(data, 'is_main')
+        && isValidOptionalNullableString(data, 'udise_code', 0, 64)
+        && isValidOptionalNullableString(data, 'class_range', 0, 160)
+        && data.address is string && data.address.size() >= 1 && data.address.size() <= 400
+        && data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 40
+        && data.whatsapp is string && data.whatsapp.size() >= 1 && data.whatsapp.size() <= 30
+        && isValidOptionalNullableEmail(data, 'email')
+        && isValidOptionalNullableExternalUrl(data, 'map_url')
+        && isValidOptionalNullableString(data, 'map_embed_query', 0, 300)
+        && isValidOptionalNullableString(data, 'timings', 0, 200)
+        && isValidOptionalNullableUrl(data, 'image_url')
+        && isValidOptionalNullableString(data, 'transport_note', 0, 500)
+        && isValidDisplayOrder(data.display_order)
+        && data.is_active is bool
+        && isValidOptionalTimestampOrDate(data, 'created_at')
+        && isValidOptionalTimestampOrDate(data, 'updated_at');
+    }
+
+    // 3. notices
+    function isValidNotice(data) {
+      return hasOnlyAllowedFields([
+          'id', 'title', 'content', 'campus_id', 'campus_name', 'category',
+          'attachment_url', 'is_pinned', 'show_in_ticker', 'publish_date',
+          'expiry_date', 'is_published', 'created_at', 'updated_at'
+        ])
+        && hasRequiredFields([
+          'title', 'content', 'category', 'is_pinned', 'show_in_ticker',
+          'publish_date', 'is_published'
+        ])
+        && isValidOptionalNullableString(data, 'id', 1, 128)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 240
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 5000
+        && isValidOptionalNullableString(data, 'campus_id', 1, 128)
+        && isValidOptionalNullableString(data, 'campus_name', 0, 120)
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && isValidOptionalNullableUrl(data, 'attachment_url')
+        && data.is_pinned is bool
+        && data.show_in_ticker is bool
+        && isValidTimestampOrDateString(data.publish_date)
+        && isValidOptionalNullableDate(data, 'expiry_date')
+        && data.is_published is bool
+        && isValidOptionalTimestampOrDate(data, 'created_at')
+        && isValidOptionalTimestampOrDate(data, 'updated_at');
+    }
+
+    // 4. gallery_items
+    function isValidGalleryItem(data) {
+      return hasOnlyAllowedFields([
+          'id', 'title', 'caption', 'media_type', 'category', 'campus_id',
+          'campus_name', 'media_url', 'thumbnail_url', 'event_date',
+          'is_featured', 'is_published', 'created_at', 'updated_at'
+        ])
+        && hasRequiredFields([
+          'title', 'media_type', 'category', 'media_url', 'is_featured', 'is_published'
+        ])
+        && isValidOptionalNullableString(data, 'id', 1, 128)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && isValidOptionalNullableString(data, 'caption', 0, 2000)
+        && data.media_type in ['image', 'video']
+        && data.category in ['events', 'campus', 'newspaper', 'videos']
+        && isValidOptionalNullableString(data, 'campus_id', 1, 128)
+        && isValidOptionalNullableString(data, 'campus_name', 0, 120)
+        && isValidUrlOrRelativePath(data.media_url)
+        && isValidOptionalNullableUrl(data, 'thumbnail_url')
+        && isValidOptionalNullableDate(data, 'event_date')
+        && data.is_featured is bool
+        && data.is_published is bool
+        && isValidOptionalTimestampOrDate(data, 'created_at')
+        && isValidOptionalTimestampOrDate(data, 'updated_at');
+    }
+
+    // 5. faculty
+    function isValidFaculty(data) {
+      return hasOnlyAllowedFields([
+          'id', 'name', 'designation', 'department', 'qualification',
+          'campus_id', 'campus_name', 'photo_url', 'display_order',
+          'is_published', 'created_at', 'updated_at'
+        ])
+        && hasRequiredFields([
+          'name', 'designation', 'display_order', 'is_published'
+        ])
+        && isValidOptionalNullableString(data, 'id', 1, 128)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 150
+        && data.designation is string && data.designation.size() >= 1 && data.designation.size() <= 150
+        && isValidOptionalNullableString(data, 'department', 0, 120)
+        && isValidOptionalNullableString(data, 'qualification', 0, 200)
+        && isValidOptionalNullableString(data, 'campus_id', 1, 128)
+        && isValidOptionalNullableString(data, 'campus_name', 0, 120)
+        && isValidOptionalNullableUrl(data, 'photo_url')
+        && isValidDisplayOrder(data.display_order)
+        && data.is_published is bool
+        && isValidOptionalTimestampOrDate(data, 'created_at')
+        && isValidOptionalTimestampOrDate(data, 'updated_at');
+    }
+
+    // 6. documents
+    function isValidDocument(data) {
+      return hasOnlyAllowedFields([
+          'id', 'title', 'category', 'description', 'file_url',
+          'academic_year', 'campus_id', 'campus_name', 'is_published',
+          'created_at', 'updated_at'
+        ])
+        && hasRequiredFields(['title', 'category', 'is_published'])
+        && isValidOptionalNullableString(data, 'id', 1, 128)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 240
+        && data.category in [
+          'admission', 'fees', 'examination', 'rules', 'calendar', 'grievance', 'mandatory'
+        ]
+        && isValidOptionalNullableString(data, 'description', 0, 2000)
+        && isValidOptionalNullableUrl(data, 'file_url')
+        && isValidOptionalNullableString(data, 'academic_year', 0, 30)
+        && isValidOptionalNullableString(data, 'campus_id', 1, 128)
+        && isValidOptionalNullableString(data, 'campus_name', 0, 120)
+        && data.is_published is bool
+        && isValidOptionalTimestampOrDate(data, 'created_at')
+        && isValidOptionalTimestampOrDate(data, 'updated_at');
+    }
+
+    // 7. leadership_messages
+    function isValidLeadershipMessage(data) {
+      return hasOnlyAllowedFields([
+          'id', 'role_type', 'name', 'designation', 'qualification', 'photo_url',
+          'short_quote', 'full_message', 'display_order', 'is_published',
+          'created_at', 'updated_at'
+        ])
+        && hasRequiredFields([
+          'role_type', 'name', 'designation', 'short_quote', 'full_message',
+          'display_order', 'is_published'
+        ])
+        && isValidOptionalNullableString(data, 'id', 1, 128)
+        && data.role_type in ['principal', 'management']
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 150
+        && data.designation is string && data.designation.size() >= 1 && data.designation.size() <= 200
+        && isValidOptionalNullableString(data, 'qualification', 0, 200)
+        && isValidOptionalNullableUrl(data, 'photo_url')
+        && data.short_quote is string && data.short_quote.size() >= 1 && data.short_quote.size() <= 1000
+        && data.full_message is string && data.full_message.size() >= 1 && data.full_message.size() <= 8000
+        && isValidDisplayOrder(data.display_order)
+        && data.is_published is bool
+        && isValidOptionalTimestampOrDate(data, 'created_at')
+        && isValidOptionalTimestampOrDate(data, 'updated_at');
+    }
+
+    // 8. site_settings
+    function isValidHeroSlide(slide) {
+      return isValidMap(slide, ['headline_line1', 'headline_line2', 'subtitle', 'image_url'])
+        && isValidOptionalNullableString(slide, 'headline_line1', 0, 160)
+        && isValidOptionalNullableString(slide, 'headline_line2', 0, 160)
+        && isValidOptionalNullableString(slide, 'subtitle', 0, 600)
+        && isValidOptionalNullableUrl(slide, 'image_url');
+    }
+
+    function isValidHeroSlides(slides) {
+      return slides is list
+        && slides.size() <= 5
+        && (slides.size() < 1 || isValidHeroSlide(slides[0]))
+        && (slides.size() < 2 || isValidHeroSlide(slides[1]))
+        && (slides.size() < 3 || isValidHeroSlide(slides[2]))
+        && (slides.size() < 4 || isValidHeroSlide(slides[3]))
+        && (slides.size() < 5 || isValidHeroSlide(slides[4]));
+    }
+
+    function isValidSocialLinks(links) {
+      return isValidMap(links, ['facebook', 'instagram', 'youtube'])
+        && isValidOptionalNullableExternalUrl(links, 'facebook')
+        && isValidOptionalNullableExternalUrl(links, 'instagram')
+        && isValidOptionalNullableExternalUrl(links, 'youtube');
+    }
+
+    function isValidCommitteeMember(member) {
+      return isValidMap(member, ['role', 'name', 'campus', 'contact'])
+        && isValidOptionalNullableString(member, 'role', 0, 160)
+        && isValidOptionalNullableString(member, 'name', 0, 160)
+        && isValidOptionalNullableString(member, 'campus', 0, 160)
+        && isValidOptionalNullableString(member, 'contact', 0, 160);
+    }
+
+    function isValidCommitteeList(members) {
+      return members is list
+        && members.size() <= 10
+        && (members.size() < 1 || isValidCommitteeMember(members[0]))
+        && (members.size() < 2 || isValidCommitteeMember(members[1]))
+        && (members.size() < 3 || isValidCommitteeMember(members[2]))
+        && (members.size() < 4 || isValidCommitteeMember(members[3]))
+        && (members.size() < 5 || isValidCommitteeMember(members[4]))
+        && (members.size() < 6 || isValidCommitteeMember(members[5]))
+        && (members.size() < 7 || isValidCommitteeMember(members[6]))
+        && (members.size() < 8 || isValidCommitteeMember(members[7]))
+        && (members.size() < 9 || isValidCommitteeMember(members[8]))
+        && (members.size() < 10 || isValidCommitteeMember(members[9]));
+    }
+
+    function isValidSiteSettings(data) {
+      return hasOnlyAllowedFields([
+          'id', 'school_name', 'school_short_name', 'school_subtitle',
+          'vlm_full_form', 'vlm_meaning', 'tagline', 'logo_url', 'office_phone',
+          'mobile_primary', 'mobile_secondary', 'email', 'domain',
+          'board_affiliation', 'established_year', 'session_label', 'credit_url',
+          'hero_slides', 'social_links', 'grievance_committee',
+          'created_at', 'updated_at'
+        ])
+        && hasRequiredFields([
+          'school_name', 'tagline', 'office_phone', 'mobile_primary', 'email',
+          'hero_slides'
+        ])
+        && (!('id' in data) || data.id == 'main' || data.id == 1)
+        && data.school_name is string && data.school_name.size() >= 1 && data.school_name.size() <= 200
+        && isValidOptionalNullableString(data, 'school_short_name', 0, 60)
+        && isValidOptionalNullableString(data, 'school_subtitle', 0, 120)
+        && isValidOptionalNullableString(data, 'vlm_full_form', 0, 120)
+        && isValidOptionalNullableString(data, 'vlm_meaning', 0, 1000)
+        && data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 200
+        && isValidOptionalNullableUrl(data, 'logo_url')
+        && data.office_phone is string && data.office_phone.size() >= 1 && data.office_phone.size() <= 40
+        && data.mobile_primary is string && data.mobile_primary.size() >= 1 && data.mobile_primary.size() <= 40
+        && isValidOptionalNullableString(data, 'mobile_secondary', 0, 40)
+        && isValidEmail(data.email)
+        && isValidOptionalNullableString(data, 'domain', 0, 150)
+        && isValidOptionalNullableString(data, 'board_affiliation', 0, 200)
+        && isValidOptionalNullableString(data, 'established_year', 0, 80)
+        && isValidOptionalNullableString(data, 'session_label', 0, 120)
+        && isValidOptionalNullableExternalUrl(data, 'credit_url')
+        && isValidHeroSlides(data.hero_slides)
+        && (!('social_links' in data) || data.social_links == null || isValidSocialLinks(data.social_links))
+        && (!('grievance_committee' in data) || data.grievance_committee == null || isValidCommitteeList(data.grievance_committee))
+        && isValidOptionalTimestampOrDate(data, 'created_at')
+        && isValidOptionalTimestampOrDate(data, 'updated_at');
+    }
+
+    // 9. inquiries (strictly separate public create vs admin schema)
+    function isValidInquiryCore(data) {
+      return hasRequiredFields([
+          'reference_code', 'parent_name', 'student_name', 'target_class',
+          'phone', 'status'
+        ])
+        && isValidReferenceCode(data.reference_code)
+        && isValidOptionalNullableString(data, 'campus_id', 1, 128)
+        && isValidOptionalNullableString(data, 'campus_name', 0, 120)
+        && data.parent_name is string && data.parent_name.size() >= 1 && data.parent_name.size() <= 120
+        && data.student_name is string && data.student_name.size() >= 1 && data.student_name.size() <= 120
+        && data.target_class is string && data.target_class.size() >= 1 && data.target_class.size() <= 60
+        && data.phone is string
+        && data.phone.size() >= 10
+        && data.phone.size() <= 15
+        && data.phone.matches("^[+]?[0-9\\s\\-]{10,15}$")
+        && isValidOptionalNullableEmail(data, 'email')
+        && isValidOptionalNullableString(data, 'message', 0, 2000)
+        && isValidOptionalNullableString(data, 'source', 1, 60);
+    }
+
+    function isValidPublicInquiryCreate(data) {
+      return hasOnlyAllowedFields([
+          'reference_code', 'campus_id', 'campus_name', 'parent_name',
+          'student_name', 'target_class', 'phone', 'email', 'message',
+          'source', 'status', 'created_at', 'updated_at'
+        ])
+        && isValidInquiryCore(data)
+        && data.status == 'new'
+        && isValidCreateTimestampOrDate(data, 'created_at')
+        && isValidCreateTimestampOrDate(data, 'updated_at');
+    }
+
+    function isValidAdminInquiry(data) {
+      return hasOnlyAllowedFields([
+          'reference_code', 'campus_id', 'campus_name', 'parent_name',
+          'student_name', 'target_class', 'phone', 'email', 'message',
+          'source', 'status', 'admin_notes', 'created_at', 'updated_at'
+        ])
+        && isValidInquiryCore(data)
+        && data.status in ['new', 'contacted', 'campus_visited', 'enrolled', 'closed']
+        && isValidOptionalNullableString(data, 'admin_notes', 0, 4000)
+        && isValidOptionalTimestampOrDate(data, 'created_at')
+        && isValidOptionalTimestampOrDate(data, 'updated_at');
+    }
+
+    // 10. grievances (strictly separate public create vs admin schema)
+    function isValidGrievanceCore(data) {
+      return hasRequiredFields([
+          'reference_code', 'reporter_name', 'phone_or_email', 'category',
+          'details', 'status'
+        ])
+        && isValidReferenceCode(data.reference_code)
+        && isValidOptionalNullableString(data, 'campus_id', 1, 128)
+        && isValidOptionalNullableString(data, 'campus_name', 0, 120)
+        && data.reporter_name is string && data.reporter_name.size() >= 1 && data.reporter_name.size() <= 120
+        && data.phone_or_email is string && data.phone_or_email.size() >= 3 && data.phone_or_email.size() <= 150
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && data.details is string && data.details.size() >= 10 && data.details.size() <= 4000;
+    }
+
+    function isValidPublicGrievanceCreate(data) {
+      return hasOnlyAllowedFields([
+          'reference_code', 'campus_id', 'campus_name', 'reporter_name',
+          'phone_or_email', 'category', 'details', 'status',
+          'created_at', 'updated_at'
+        ])
+        && isValidGrievanceCore(data)
+        && data.status == 'submitted'
+        && isValidCreateTimestampOrDate(data, 'created_at')
+        && isValidCreateTimestampOrDate(data, 'updated_at');
+    }
+
+    function isValidAdminGrievance(data) {
+      return hasOnlyAllowedFields([
+          'reference_code', 'campus_id', 'campus_name', 'reporter_name',
+          'phone_or_email', 'category', 'details', 'status', 'admin_notes',
+          'created_at', 'updated_at'
+        ])
+        && isValidGrievanceCore(data)
+        && data.status in ['submitted', 'under_review', 'resolved']
+        && isValidOptionalNullableString(data, 'admin_notes', 0, 4000)
+        && isValidOptionalTimestampOrDate(data, 'created_at')
+        && isValidOptionalTimestampOrDate(data, 'updated_at');
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. admin_users — self-read (get) only; super_admin manages all admin accounts
+    match /admin_users/{userId} {
+      allow get: if isOwner(userId) || isSuperAdmin();
+      allow list: if isSuperAdmin();
+      allow create: if isSuperAdmin()
+        && isValidAdminUser(request.resource.data, userId)
+        && isValidRequiredCreateTimestampOrDate(request.resource.data.created_at)
+        && isValidRequiredCreateTimestampOrDate(request.resource.data.updated_at);
+      allow update: if isSuperAdmin()
+        && isValidAdminUser(request.resource.data, userId)
+        && areImmutableFieldsUnchanged(['user_id', 'created_at']);
+      allow delete: if isSuperAdmin();
+    }
+
+    // 2. campuses — public read when is_active == true (query with .where('is_active', '==', true))
+    match /campuses/{campusId} {
+      allow read: if resource.data.is_active == true || isAdmin();
+      allow create: if isAdmin() && isValidCampus(request.resource.data);
+      allow update: if isAdmin()
+        && isValidCampus(request.resource.data)
+        && areImmutableFieldsUnchanged(['id', 'created_at']);
+      allow delete: if isAdmin();
+    }
+
+    // 3. notices — public read when is_published == true (query with .where('is_published', '==', true))
+    match /notices/{noticeId} {
+      allow read: if resource.data.is_published == true || isAdmin();
+      allow create: if isAdmin() && isValidNotice(request.resource.data);
+      allow update: if isAdmin()
+        && isValidNotice(request.resource.data)
+        && areImmutableFieldsUnchanged(['id', 'created_at']);
+      allow delete: if isAdmin();
+    }
+
+    // 4. gallery_items — public read when is_published == true
+    match /gallery_items/{itemId} {
+      allow read: if resource.data.is_published == true || isAdmin();
+      allow create: if isAdmin() && isValidGalleryItem(request.resource.data);
+      allow update: if isAdmin()
+        && isValidGalleryItem(request.resource.data)
+        && areImmutableFieldsUnchanged(['id', 'created_at']);
+      allow delete: if isAdmin();
+    }
+
+    // 5. faculty — public read when is_published == true
+    match /faculty/{facultyId} {
+      allow read: if resource.data.is_published == true || isAdmin();
+      allow create: if isAdmin() && isValidFaculty(request.resource.data);
+      allow update: if isAdmin()
+        && isValidFaculty(request.resource.data)
+        && areImmutableFieldsUnchanged(['id', 'created_at']);
+      allow delete: if isAdmin();
+    }
+
+    // 6. documents — public read when is_published == true
+    match /documents/{docId} {
+      allow read: if resource.data.is_published == true || isAdmin();
+      allow create: if isAdmin() && isValidDocument(request.resource.data);
+      allow update: if isAdmin()
+        && isValidDocument(request.resource.data)
+        && areImmutableFieldsUnchanged(['id', 'created_at']);
+      allow delete: if isAdmin();
+    }
+
+    // 7. leadership_messages — public read when is_published == true
+    match /leadership_messages/{messageId} {
+      allow read: if resource.data.is_published == true || isAdmin();
+      allow create: if isAdmin() && isValidLeadershipMessage(request.resource.data);
+      allow update: if isAdmin()
+        && isValidLeadershipMessage(request.resource.data)
+        && areImmutableFieldsUnchanged(['id', 'created_at']);
+      allow delete: if isAdmin();
+    }
+
+    // 8. site_settings — public read of singleton doc 'main'; admin write; super_admin delete only
+    match /site_settings/{settingId} {
+      allow read: if settingId == 'main' || isAdmin();
+      allow create: if settingId == 'main'
+        && isAdmin()
+        && isValidSiteSettings(request.resource.data);
+      allow update: if settingId == 'main'
+        && isAdmin()
+        && isValidSiteSettings(request.resource.data)
+        && areImmutableFieldsUnchanged(['id', 'created_at']);
+      allow delete: if settingId == 'main' && isSuperAdmin();
+    }
+
+    // 9. inquiries — CONFIDENTIAL Admission Leads CRM
+    // Public (anonymous or non-admin): create ONLY (no get, list, update, delete).
+    match /inquiries/{inquiryId} {
+      allow read: if isAdmin();
+      allow create: if isValidPublicInquiryCreate(request.resource.data)
+        || (isAdmin() && isValidAdminInquiry(request.resource.data));
+      allow update: if isAdmin()
+        && isValidAdminInquiry(request.resource.data)
+        && areImmutableFieldsUnchanged(['reference_code', 'created_at']);
+      allow delete: if isAdmin();
+    }
+
+    // 10. grievances — CONFIDENTIAL Grievance-Harassment Redressal Cell
+    // Public (anonymous or non-admin): create ONLY (no get, list, update, delete).
+    match /grievances/{grievanceId} {
+      allow read: if isAdmin();
+      allow create: if isValidPublicGrievanceCreate(request.resource.data);
+      allow update: if isAdmin()
+        && isValidAdminGrievance(request.resource.data)
+        && areImmutableFieldsUnchanged(['reference_code', 'created_at']);
+      allow delete: if isAdmin();
+    }
+
+    // Default deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

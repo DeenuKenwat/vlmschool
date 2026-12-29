@@ -1,0 +1,172 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 158 36% 10%;
+    --card: 40 28% 95%;
+    --card-foreground: 158 36% 10%;
+    --primary: 160 56% 12%;
+    --primary-foreground: 40 30% 97%;
+    --secondary: 40 28% 95%;
+    --secondary-foreground: 160 56% 12%;
+    --muted: 40 22% 93%;
+    --muted-foreground: 153 7% 36%;
+    --accent: 40 56% 52%;
+    --accent-foreground: 158 45% 9%;
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 41 24% 87%;
+    --input: 41 24% 85%;
+    --ring: 160 56% 12%;
+    --radius: 0.75rem;
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-reveal: cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+
+  html,
+  body {
+    background-color: #ffffff;
+    color: #11241d;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: rgba(212, 169, 78, 0.28);
+    color: #0d2e23;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: 'Playfair Display', Georgia, serif;
+  }
+
+  :focus-visible {
+    outline: 2px solid #c99a40;
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .container-school {
+    @apply mx-auto w-full max-w-[1260px] px-4 sm:px-6 lg:px-10;
+  }
+
+  .hero-photo-fade {
+    background: linear-gradient(
+      90deg,
+      #ffffff 0%,
+      rgba(255, 255, 255, 0.96) 28%,
+      rgba(255, 255, 255, 0.76) 44%,
+      rgba(255, 255, 255, 0.12) 64%,
+      rgba(255, 255, 255, 0) 80%
+    );
+  }
+
+  @media (max-width: 1023px) {
+    .hero-photo-fade {
+      background: linear-gradient(
+        180deg,
+        #ffffff 0%,
+        rgba(255, 255, 255, 0.94) 55%,
+        rgba(255, 255, 255, 0.65) 100%
+      );
+    }
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Smooth ticker animation */
+@keyframes ticker-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.ticker-track {
+  animation: ticker-scroll 34s linear infinite;
+}
+
+.ticker-track:hover {
+  animation-play-state: paused;
+}
+
+/* Subtle institutional SVG blueprint pattern inside dark banners */
+.heritage-crest-pattern {
+  background-image: radial-gradient(circle at 12% 20%, rgba(212, 169, 78, 0.1) 0%, transparent 45%),
+    radial-gradient(circle at 90% 85%, rgba(212, 169, 78, 0.08) 0%, transparent 40%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track {
+    animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Print styles for Inquiry Acknowledgment Slip & Admin Inquiry Sheet */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .no-print,
+  header,
+  footer,
+  nav,
+  aside,
+  .mobile-action-bar {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-area {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  table {
+    font-size: 11px !important;
+  }
+
+  th,
+  td {
+    border: 1px solid #d1d5db !important;
+    padding: 6px 8px !important;
+  }
+}
+
+.print-only {
+  display: none;
+}
